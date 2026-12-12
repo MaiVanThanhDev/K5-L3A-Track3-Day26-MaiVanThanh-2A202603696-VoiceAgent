@@ -1,34 +1,65 @@
-# Knowledge base mẫu — Voice Agent cơ bản
+# Knowledge base — Sơ cứu cơ bản tại nhà và nơi công cộng
 
-Mỗi mục bắt đầu bằng "## Câu hỏi". Phần bên dưới là câu trả lời mà agent được phép dùng.
-Học viên thay file này bằng tài liệu của domain mình chọn (tối thiểu 15 mục).
+Tài liệu tổng hợp hướng dẫn sơ cứu phổ thông (theo khuyến cáo chung của Hội Chữ thập đỏ và
+các hướng dẫn sơ cứu cộng đồng). Chỉ dùng để xử trí ban đầu, không thay thế bác sĩ.
+Mỗi mục bắt đầu bằng "## Câu hỏi". Phần bên dưới là câu trả lời agent được phép dùng.
 
-## Voice agent là gì?
-Voice agent là hệ thống trò chuyện bằng giọng nói: nghe người dùng nói, hiểu ý định, có thể gọi công cụ để lấy thông tin, rồi trả lời lại bằng giọng nói theo thời gian thực.
+## Số điện thoại cấp cứu khẩn cấp ở Việt Nam là bao nhiêu?
+Gọi một một năm để gọi xe cấp cứu y tế. Gọi một một bốn khi có cháy nổ hoặc cần cứu nạn cứu hộ, và gọi một một ba khi cần công an. Khi gọi, nói rõ địa chỉ, tình trạng nạn nhân và giữ máy theo hướng dẫn của tổng đài.
 
-## Pipeline cascade STT LLM TTS hoạt động như thế nào?
-Pipeline cascade gồm ba bước nối tiếp. Speech-to-Text chuyển giọng nói thành văn bản, mô hình ngôn ngữ LLM đọc văn bản và tạo câu trả lời, sau đó Text-to-Speech đọc câu trả lời thành giọng nói. Ưu điểm là dễ thay từng thành phần và dễ debug.
+## Việc đầu tiên cần làm khi gặp tai nạn là gì?
+Trước hết phải đảm bảo hiện trường an toàn cho bản thân và nạn nhân. Sau đó kiểm tra nạn nhân còn tỉnh không, còn thở không, gọi một một năm, rồi mới tiến hành sơ cứu. Không di chuyển nạn nhân nếu nghi chấn thương cột sống, trừ khi hiện trường nguy hiểm.
 
-## Speech-to-Text STT là gì?
-Speech-to-Text, hay nhận dạng giọng nói, là mô hình chuyển âm thanh thành văn bản. Ví dụ Whisper, GPT-4o Transcribe hoặc Deepgram Nova. Chất lượng STT ảnh hưởng trực tiếp tới việc agent hiểu đúng câu hỏi.
+## Cách ép tim hô hấp nhân tạo CPR khi người lớn ngừng tim ngừng thở?
+Khi nạn nhân bất tỉnh và không thở bình thường, đặt nạn nhân nằm ngửa trên nền cứng. Đặt hai bàn tay chồng lên nhau ở giữa ngực, ép sâu khoảng năm đến sáu phân với nhịp một trăm đến một trăm hai mươi lần mỗi phút. Cứ ba mươi lần ép thì thổi hai hơi nếu đã được huấn luyện, và tiếp tục cho đến khi có người hỗ trợ hoặc nạn nhân tỉnh lại.
 
-## Text-to-Speech TTS là gì?
-Text-to-Speech là mô hình tổng hợp giọng nói từ văn bản. Có thể chỉnh giọng đọc, tốc độ và phong cách. TTS dạng streaming giúp phát âm thanh ngay khi có câu đầu tiên, giảm thời gian chờ.
+## Máy khử rung tim AED dùng như thế nào?
+Máy AED là máy sốc điện tự động, thường đặt ở sân bay, trung tâm thương mại. Bật máy và làm theo hướng dẫn bằng giọng nói: dán hai miếng điện cực lên ngực trần của nạn nhân, không ai chạm vào nạn nhân khi máy phân tích và sốc điện. Sau khi sốc, tiếp tục ép tim ngay.
 
-## VAD phát hiện giọng nói là gì?
-VAD, viết tắt của Voice Activity Detection, xác định lúc nào người dùng đang nói và lúc nào im lặng. Dự án này dùng Silero VAD. Tham số stop secs quyết định im lặng bao lâu thì coi là người dùng đã nói xong.
+## Người lớn hóc dị vật đường thở nghẹn thức ăn xử lý ra sao?
+Nếu người lớn còn ho được, khuyến khích họ ho mạnh. Nếu không ho, không nói, không thở được, đứng sau lưng nạn nhân, vỗ mạnh năm lần vào giữa hai bả vai, rồi ép bụng năm lần theo phương pháp Heimlich. Lặp lại đến khi dị vật bật ra, nếu nạn nhân bất tỉnh thì gọi một một năm và bắt đầu ép tim.
 
-## Độ trễ latency trong voice agent là gì?
-Độ trễ là khoảng thời gian từ lúc người dùng ngừng nói đến lúc nghe được âm thanh đầu tiên của bot. Hội thoại tự nhiên cần độ trễ dưới khoảng một giây. Độ trễ gồm thời gian chờ VAD, STT, thời gian ra token đầu tiên của LLM và thời gian ra âm thanh đầu tiên của TTS.
+## Em bé trẻ sơ sinh bị hóc dị vật thì xử lý ra sao?
+Với em bé dưới một tuổi bị hóc dị vật như đồ chơi nhỏ, hạt lạc, đặt trẻ nằm sấp dọc cẳng tay, đầu thấp hơn thân, vỗ năm lần vào lưng giữa hai bả vai. Sau đó lật ngửa trẻ, dùng hai ngón tay ấn năm lần vào giữa ngực. Không ép bụng trẻ sơ sinh và không dùng ngón tay móc mù trong miệng trẻ.
 
-## Làm sao để giảm độ trễ?
-Có thể giảm stop secs của VAD, chọn model LLM nhỏ và nhanh, giới hạn số token trả lời, dùng TTS streaming và đặt server gần người dùng. Đổi lại, stop secs quá nhỏ sẽ dễ cắt ngang khi người dùng ngập ngừng.
+## Sơ cứu vết thương đứt tay chân chảy máu nhiều không cầm?
+Dùng gạc hoặc vải sạch ấn chặt trực tiếp lên vết thương và giữ liên tục ít nhất mười phút. Nếu máu thấm qua, đặt thêm gạc lên trên, không gỡ lớp cũ ra. Nâng cao phần bị thương nếu không gãy xương, và gọi một một năm nếu máu không cầm.
 
-## Barge-in hay ngắt lời là gì?
-Barge-in là khả năng người dùng nói chen ngang khi bot đang nói. Khi phát hiện người dùng nói, bot dừng phát âm thanh và lắng nghe câu mới. Trong dự án này bật tắt bằng biến ALLOW INTERRUPTIONS.
+## Bị bỏng do nước sôi hoặc lửa thì làm gì?
+Làm mát vết bỏng ngay dưới vòi nước mát sạch trong khoảng hai mươi phút. Tháo nhẫn, đồng hồ trước khi vùng bỏng sưng lên. Không bôi kem đánh răng, nước mắm hay đá lạnh, không chọc vỡ bọng nước, sau đó che bằng gạc sạch hoặc màng bọc thực phẩm.
 
-## Function calling giúp gì cho voice agent?
-Function calling cho phép LLM gọi công cụ như tra cứu tài liệu, kiểm tra đơn hàng hay đặt lịch. Nhờ vậy câu trả lời dựa trên dữ liệu thật thay vì mô hình tự đoán, giảm hiện tượng bịa thông tin.
+## Sơ cứu khi bị điện giật?
+Không chạm tay trực tiếp vào nạn nhân khi họ còn tiếp xúc với nguồn điện. Ngắt cầu dao hoặc dùng vật khô không dẫn điện như cán gỗ để tách nạn nhân ra. Sau đó kiểm tra nhịp thở, gọi một một năm và ép tim nếu nạn nhân không thở.
 
-## Pipecat là gì?
-Pipecat là framework mã nguồn mở bằng Python để xây dựng voice agent thời gian thực. Pipecat ghép các thành phần như transport, STT, LLM, TTS thành một pipeline và hỗ trợ nhiều nhà cung cấp dịch vụ khác nhau.
+## Nghi bị gãy xương thì sơ cứu thế nào?
+Giữ yên vùng bị thương, không cố nắn lại xương. Cố định bằng nẹp như thanh gỗ, bìa cứng, nẹp qua cả khớp trên và khớp dưới chỗ gãy. Nếu gãy hở thì che vết thương bằng gạc sạch, sau đó đưa nạn nhân đến cơ sở y tế.
+
+## Bong gân trẹo chân trật khớp xử lý ra sao?
+Khi trẹo chân, sưng mắt cá hay bong gân, áp dụng nguyên tắc nghỉ ngơi, chườm lạnh, băng ép và kê cao. Chườm đá bọc trong khăn mười lăm đến hai mươi phút mỗi lần, cách nhau vài giờ trong hai ngày đầu. Không xoa bóp hay đắp lá nóng, nếu đau dữ dội hoặc biến dạng khớp thì đi khám.
+
+## Chảy máu cam chảy máu mũi phải làm sao?
+Ngồi thẳng, hơi cúi đầu về phía trước, không ngửa cổ ra sau. Dùng ngón cái và ngón trỏ bóp chặt phần mềm của mũi liên tục khoảng mười phút, thở bằng miệng. Nếu sau hai mươi phút vẫn chảy máu hoặc chảy máu sau chấn thương đầu, cần đi khám.
+
+## Người bị ngất xỉu mất ý thức thì sơ cứu như thế nào?
+Đặt người bị ngất nằm ngửa ở nơi thoáng, kê chân cao khoảng ba mươi phân, nới lỏng quần áo. Phần lớn sẽ tỉnh lại sau một đến hai phút. Nếu không tỉnh, không thở bình thường hoặc ngất kèm đau ngực thì gọi một một năm ngay.
+
+## Tư thế nằm nghiêng an toàn cho người bất tỉnh là gì?
+Tư thế nằm nghiêng an toàn dùng cho người bất tỉnh nhưng vẫn thở bình thường. Cho nạn nhân nằm nghiêng một bên, chân trên co lại để giữ thăng bằng, đầu hơi ngửa để đường thở thông và chất nôn chảy ra ngoài. Theo dõi nhịp thở liên tục cho đến khi có cấp cứu.
+
+## Người bị co giật động kinh thì làm gì?
+Giữ bình tĩnh, dọn vật cứng xung quanh và kê vật mềm dưới đầu nạn nhân. Không giữ chặt tay chân và không nhét bất cứ thứ gì vào miệng. Khi hết co giật, cho nằm nghiêng an toàn, gọi một một năm nếu cơn kéo dài trên năm phút.
+
+## Dấu hiệu nhận biết đột quỵ tai biến và cách sơ cứu?
+Ghi nhớ quy tắc BE FAST: mất thăng bằng, mờ mắt, méo miệng, yếu liệt một bên tay chân, nói ngọng, và thời gian là vàng. Khi thấy các dấu hiệu này, gọi một một năm ngay và ghi lại thời điểm bắt đầu triệu chứng. Không cho nạn nhân ăn uống hay tự uống thuốc.
+
+## Dấu hiệu nhồi máu cơ tim đau tim là gì?
+Đau thắt hoặc đè nặng giữa ngực kéo dài vài phút, có thể lan ra tay trái, cổ hoặc hàm, kèm khó thở, vã mồ hôi, buồn nôn. Cho nạn nhân ngồi nghỉ, nới lỏng quần áo và gọi một một năm ngay. Nếu nạn nhân bất tỉnh và ngừng thở thì bắt đầu ép tim.
+
+## Bị chó mèo cắn thì xử lý thế nào?
+Rửa vết cắn ngay dưới vòi nước chảy với xà phòng trong ít nhất mười lăm phút, sau đó sát trùng bằng cồn hoặc povidone iod. Không băng kín hay khâu vết thương ngay. Đến cơ sở y tế càng sớm càng tốt để được tư vấn tiêm phòng dại, kể cả khi con vật đã được tiêm phòng.
+
+## Ong đốt thì sơ cứu ra sao?
+Lấy ngòi ong ra bằng cách gạt ngang bằng thẻ cứng, không dùng nhíp bóp vào túi nọc. Rửa sạch và chườm lạnh để giảm sưng đau. Nếu bị đốt nhiều nốt, khó thở, sưng mặt hoặc nổi mề đay toàn thân thì gọi một một năm vì có thể sốc phản vệ.
+
+## Đuối nước chết đuối thì sơ cứu thế nào?
+Không nhảy xuống cứu nếu không biết bơi, hãy ném phao, sào hoặc dây cho nạn nhân. Khi đưa lên bờ, nếu nạn nhân không thở thì thổi năm hơi rồi ép tim ngay, không dốc ngược nạn nhân để xóc nước. Gọi một một năm và giữ ấm cho nạn nhân.

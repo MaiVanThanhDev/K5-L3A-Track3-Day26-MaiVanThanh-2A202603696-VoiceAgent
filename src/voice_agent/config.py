@@ -50,6 +50,7 @@ class AgentConfig:
     knowledge_path: Path = PROJECT_ROOT / "knowledge" / "faq.md"
     kb_top_k: int = 3
     kb_min_score: float = 0.2
+    kb_stopwords: tuple[str, ...] = ()
 
     llm_provider: str = "openai"
     llm_model: str = ""
@@ -59,6 +60,7 @@ class AgentConfig:
 
     stt_provider: str = "openai"
     stt_model: str = ""
+    stt_prompt: str = ""
 
     tts_provider: str = "openai"
     tts_model: str = ""
@@ -159,6 +161,7 @@ def load_config(env: Mapping[str, str] | None = None) -> AgentConfig:
         knowledge_path=knowledge,
         kb_top_k=_parse(errors, "KB_TOP_K", get("KB_TOP_K", "3"), int),
         kb_min_score=_parse(errors, "KB_MIN_SCORE", get("KB_MIN_SCORE", "0.2"), float),
+        kb_stopwords=tuple(get("KB_STOPWORDS").split()),
         llm_provider=get("LLM_PROVIDER", "openai").lower() or "openai",
         llm_model=get("LLM_MODEL"),
         llm_base_url=get("LLM_BASE_URL"),
@@ -166,6 +169,7 @@ def load_config(env: Mapping[str, str] | None = None) -> AgentConfig:
         llm_max_tokens=_parse(errors, "LLM_MAX_TOKENS", get("LLM_MAX_TOKENS", "300"), int),
         stt_provider=get("STT_PROVIDER", "openai").lower() or "openai",
         stt_model=get("STT_MODEL"),
+        stt_prompt=get("STT_PROMPT"),
         tts_provider=get("TTS_PROVIDER", "openai").lower() or "openai",
         tts_model=get("TTS_MODEL"),
         tts_voice=get("TTS_VOICE", "marin"),

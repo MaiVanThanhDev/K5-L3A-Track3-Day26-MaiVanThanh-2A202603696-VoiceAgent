@@ -7,6 +7,7 @@ import os
 import re
 import subprocess
 import sys
+from pathlib import Path
 
 from .config import PROJECT_ROOT, ConfigError, load_config
 from .evaluation import accuracy, load_cases, run_eval
@@ -35,7 +36,7 @@ def cmd_check(args: argparse.Namespace) -> int:
         for key, value in cfg.summary().items():
             print(f"  {key:<18} {value}")
         cfg.validate()
-        kb = KnowledgeBase.from_file(cfg.knowledge_path)
+        kb = KnowledgeBase.from_file(cfg.knowledge_path, cfg.kb_stopwords)
     except (ConfigError, ValueError) as exc:
         print(f"\n✗ {exc}")
         return 1
@@ -79,10 +80,14 @@ def ping_provider(cfg, provider: str) -> tuple[bool, str]:
     }
     url, headers = requests[provider]
     try:
-        status = httpx.get(url, headers=headers, timeout=15).status_code
+        response = httpx.get(url, headers=headers, timeout=15)
     except httpx.HTTPError as exc:
         return False, f"không kết nối được ({exc.__class__.__name__})"
+    status = response.status_code
     if status == 200:
+        missing = missing_models(cfg, provider, response)
+        if missing:
+            return False, f"key hợp lệ nhưng model không dùng được: {', '.join(missing)}"
         return True, "key hợp lệ"
     if status in (401, 403):
         return False, f"key bị từ chối (HTTP {status})"
@@ -91,9 +96,31 @@ def ping_provider(cfg, provider: str) -> tuple[bool, str]:
     return False, f"HTTP {status}"
 
 
+def missing_models(cfg, provider: str, response) -> list[str]:
+    """Model trong .env không có trong danh sách /models của provider (bị ngừng, gõ sai...).
+
+    Chỉ áp dụng cho API trả về ``{"data": [{"id": ...}]}`` (OpenAI, Anthropic).
+    """
+    if provider not in ("openai", "anthropic"):
+        return []
+    try:
+        available = {m["id"] for m in response.json().get("data", [])}
+    except (ValueError, KeyError, TypeError, AttributeError):
+        return []
+    if not available:
+        return []
+    configured = [
+        cfg.model_for(kind)
+        for kind in ("llm", "stt", "tts")
+        if getattr(cfg, f"{kind}_provider") == provider
+        and not (kind == "llm" and cfg.llm_base_url)  # endpoint khác: danh sách model khác
+    ]
+    return sorted({m for m in configured if m and m not in available})
+
+
 def cmd_ask(args: argparse.Namespace) -> int:
     cfg = load_config()
-    kb = KnowledgeBase.from_file(cfg.knowledge_path)
+    kb = KnowledgeBase.from_file(cfg.knowledge_path, cfg.kb_stopwords)
     result = search_knowledge(kb, cfg, " ".join(args.question))
     if not result["found"]:
         print("found=false → agent sẽ trả lời: chưa có thông tin trong tài liệu.")
@@ -105,7 +132,7 @@ def cmd_ask(args: argparse.Namespace) -> int:
 
 def cmd_eval(args: argparse.Namespace) -> int:
     cfg = load_config()
-    kb = KnowledgeBase.from_file(cfg.knowledge_path)
+    kb = KnowledgeBase.from_file(cfg.knowledge_path, cfg.kb_stopwords)
     results = run_eval(kb, cfg, load_cases(args.path))
     for r in results:
         mark = "✓" if r.passed else "✗"
@@ -115,6 +142,46 @@ def cmd_eval(args: argparse.Namespace) -> int:
     acc = accuracy(results)
     print(f"\nRetrieval accuracy: {acc:.0%} ({sum(r.passed for r in results)}/{len(results)})")
     return 0 if acc >= MIN_EVAL_ACCURACY else 1
+
+
+def cmd_latency(args: argparse.Namespace) -> int:
+    from .latency import load_turns
+
+    path = Path(args.log) if args.log else _latest_log()
+    if path is None:
+        print("✗ Chưa có logs/pipecat-*.log — chạy voice-agent run và hỏi vài câu trước.")
+        return 1
+    vad = load_config().vad_stop_secs
+    turns = [t for t in load_turns(path) if t.response_secs is not None]
+    if not turns:
+        print("Không tìm thấy lượt hỏi đáp nào.")
+        return 1
+
+    def fmt(values: list[float]) -> str:
+        return "+".join(f"{v:.2f}" for v in values) or "-"
+
+    print(f"{path.name} | VAD_STOP_SECS={vad}")
+    print(f"{'#':>2} {'tổng':>7} {'STT':>6} {'LLM TTFB':>11} {'TTS TTFB':>9} {'sau STT':>8} tool")
+    for i, t in enumerate(turns, 1):
+        llm, tts = fmt(t.ttfb.get("llm", [])), fmt(t.ttfb.get("tts", []))
+        print(
+            f"{i:>2} {t.total_secs(vad):>6.2f}s {t.stt_secs:>5.2f}s {llm:>11} {tts:>9} "
+            f"{t.response_secs:>7.2f}s {t.tool_calls}"
+        )
+    n = len(turns)
+    avg = sum(t.total_secs(vad) for t in turns) / n
+    stt = sum(t.stt_secs for t in turns) / n
+    rest = sum(t.response_secs for t in turns) / n
+    print(
+        f"\nTrung bình {n} lượt: latency ≈ {avg:.2f}s "
+        f"(VAD {vad:.2f}s + STT {stt:.2f}s + LLM/tool/TTS {rest:.2f}s)"
+    )
+    return 0
+
+
+def _latest_log() -> Path | None:
+    logs = sorted((PROJECT_ROOT / "logs").glob("pipecat-*.log"), key=lambda p: p.stat().st_mtime)
+    return logs[-1] if logs else None
 
 
 def cmd_run(args: argparse.Namespace) -> int:
@@ -159,7 +226,7 @@ def submission_checks() -> list[tuple[str, bool, str]]:
 
     try:
         cfg = load_config()
-        kb = KnowledgeBase.from_file(cfg.knowledge_path)
+        kb = KnowledgeBase.from_file(cfg.knowledge_path, cfg.kb_stopwords)
         checks.append(
             (
                 f"Knowledge base ≥ {MIN_KB_ENTRIES} mục",
@@ -213,6 +280,10 @@ def build_parser() -> argparse.ArgumentParser:
     ev = sub.add_parser("eval", help="Đo retrieval accuracy trên eval/questions.json (offline)")
     ev.add_argument("--path", default=EVAL_PATH)
     ev.set_defaults(func=cmd_eval)
+
+    lat = sub.add_parser("latency", help="Tính latency từng lượt từ logs/pipecat-*.log")
+    lat.add_argument("log", nargs="?", help="File log (mặc định: file mới nhất)")
+    lat.set_defaults(func=cmd_latency)
 
     run = sub.add_parser("run", help="Chạy voice agent, mở http://localhost:7860/client")
     run.add_argument("--host", default="localhost")

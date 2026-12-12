@@ -91,3 +91,29 @@ def test_system_prompt_enforces_voice_and_grounding(base_env):
     assert "Mai" in prompt
     assert SEARCH_KNOWLEDGE in prompt
     assert "markdown" in prompt
+
+
+def test_system_prompt_forbids_numbers_outside_tool(base_env):
+    prompt = build_system_prompt(load_config(base_env))
+    assert "số điện thoại" in prompt
+    assert "không phải tiếng Việt" in prompt
+
+
+def test_stt_prompt_is_passed_to_openai_stt(base_env):
+    cfg = load_config({**base_env, "STT_PROMPT": "Hỏi đáp sơ cứu bằng tiếng Việt."})
+    assert cfg.stt_prompt == "Hỏi đáp sơ cứu bằng tiếng Việt."
+    assert build_stt(cfg)._settings.prompt == "Hỏi đáp sơ cứu bằng tiếng Việt."
+
+
+def test_stt_prompt_defaults_to_empty(base_env):
+    assert load_config(base_env).stt_prompt == ""
+
+
+def test_prompt_echo_is_detected():
+    from voice_agent.stt_filter import is_prompt_echo
+
+    prompt = "Cuộc hội thoại bằng tiếng Việt về sơ cứu: gọi cấp cứu một một năm, ép tim CPR."
+    echo = "Cuộc hội thoại bằng tiếng Việt về sơ cứu: gọi cấp cứu 115, ép tim CPR, máy AED"
+    assert is_prompt_echo(echo, prompt)
+    assert not is_prompt_echo("Gọi cấp cứu bấm số mấy?", prompt)
+    assert not is_prompt_echo("bất kỳ câu nào", "")

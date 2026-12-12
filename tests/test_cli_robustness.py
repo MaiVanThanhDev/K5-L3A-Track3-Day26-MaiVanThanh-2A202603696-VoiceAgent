@@ -40,3 +40,24 @@ def test_cli_output_survives_non_utf8_console(tmp_path):
     )
     assert b"UnicodeEncodeError" not in proc.stderr, proc.stderr.decode("utf-8", "replace")
     assert proc.returncode == 0
+
+
+
+class _FakeModels:
+    def __init__(self, ids):
+        self._ids = ids
+
+    def json(self):
+        return {"data": [{"id": i} for i in self._ids]}
+
+
+def test_missing_models_flags_deprecated_llm(base_env):
+    from voice_agent.cli import missing_models
+    from voice_agent.config import load_config
+
+    cfg = load_config({**base_env, "LLM_MODEL": "gpt-4.1-nano"})
+    ok = _FakeModels(["gpt-4.1-mini", "gpt-4o-transcribe", "gpt-realtime-2.1-mini"])
+    assert missing_models(cfg, "openai", ok) == ["gpt-4.1-nano"]
+    good = load_config(base_env)
+    assert missing_models(good, "openai", ok) == []
+    assert missing_models(good, "deepgram", ok) == []

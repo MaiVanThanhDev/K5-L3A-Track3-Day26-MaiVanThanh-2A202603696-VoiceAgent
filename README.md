@@ -1,5 +1,9 @@
 # Day 26 — Multimodal 2: Voice Agent hỏi đáp
 
+> **Bài làm của Mai Văn Thành (2A202603696, L3A):** domain *Trợ lý Sơ cứu* — voice agent hướng
+> dẫn sơ cứu ban đầu (CPR, hóc dị vật, bỏng, chảy máu, đột quỵ…), 20 mục trong
+> [`knowledge/faq.md`](knowledge/faq.md), 25 câu eval (5 ngoài phạm vi), retrieval offline 100%.
+
 Track 3A / 3B · Voice model & agent
 
 | | |
@@ -136,7 +140,7 @@ voice-agent eval                   # retrieval accuracy trên eval/questions.jso
 | Agent | `AGENT_NAME`, `AGENT_PERSONA`, `AGENT_GREETING`, `AGENT_LANGUAGE` | Tên, tính cách, câu chào, ngôn ngữ |
 | Kiến thức | `KNOWLEDGE_PATH`, `KB_TOP_K`, `KB_MIN_SCORE` | File tài liệu, số kết quả, ngưỡng "tìm thấy" |
 | LLM | `LLM_PROVIDER` (`openai`/`anthropic`), `LLM_MODEL`, `LLM_BASE_URL`, `LLM_TEMPERATURE`, `LLM_MAX_TOKENS` | `LLM_BASE_URL` dùng cho endpoint tương thích OpenAI (Groq, OpenRouter, Ollama…) |
-| STT | `STT_PROVIDER` (`openai`/`deepgram`), `STT_MODEL` | Nhận dạng giọng nói |
+| STT | `STT_PROVIDER` (`openai`/`deepgram`), `STT_MODEL`, `STT_PROMPT` | Nhận dạng giọng nói; `STT_PROMPT` gợi ý ngữ cảnh/từ vựng (OpenAI) |
 | TTS | `TTS_PROVIDER` (`openai`/`cartesia`), `TTS_MODEL`, `TTS_VOICE`, `TTS_SPEED`, `TTS_INSTRUCTIONS` | Giọng đọc |
 | Turn-taking | `VAD_STOP_SECS`, `VAD_CONFIDENCE`, `ALLOW_INTERRUPTIONS` | Khi nào coi là nói xong, có cho ngắt lời không |
 

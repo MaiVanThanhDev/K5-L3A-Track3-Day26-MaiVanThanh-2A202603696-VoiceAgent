@@ -33,6 +33,7 @@ from .config import AgentConfig, load_config
 from .knowledge import KnowledgeBase
 from .prompts import build_system_prompt
 from .services import build_llm, build_stt, build_tts, build_vad
+from .stt_filter import PromptEchoFilter
 from .tools import SEARCH_KNOWLEDGE, knowledge_tool_schema, make_knowledge_handler
 from .transcript import TranscriptLogger
 
@@ -40,7 +41,11 @@ from .transcript import TranscriptLogger
 async def run_bot(transport: BaseTransport, runner_args: RunnerArguments, cfg: AgentConfig):
     session_id = uuid.uuid4().hex[:8]
     transcript = TranscriptLogger(session_id)
-    kb = KnowledgeBase.from_file(cfg.knowledge_path)
+    # Log đầy đủ (gồm TTFB) ra file để đo latency: voice-agent latency. logs/* đã gitignore.
+    log_sink = logger.add(
+        transcript.path.with_name(f"pipecat-{session_id}.log"), level="DEBUG", encoding="utf-8"
+    )
+    kb = KnowledgeBase.from_file(cfg.knowledge_path, cfg.kb_stopwords)
     logger.info("Session {} | KB {} mục | {}", session_id, len(kb), cfg.summary())
 
     stt = build_stt(cfg)
@@ -62,6 +67,7 @@ async def run_bot(transport: BaseTransport, runner_args: RunnerArguments, cfg: A
         [
             transport.input(),
             stt,
+            *([PromptEchoFilter(cfg.stt_prompt)] if cfg.stt_prompt else []),
             user_aggregator,
             llm,
             tts,
@@ -82,15 +88,23 @@ async def run_bot(transport: BaseTransport, runner_args: RunnerArguments, cfg: A
     async def on_user_turn_stopped(aggregator, strategy, message):
         transcript.write("user", message.content)
 
+    # Câu chào được ghi ngay khi phát (greeting=True); khi TTS đọc xong, aggregator lại báo
+    # cùng nội dung đó như một lượt assistant. Bỏ qua lần báo này để transcript không bị trùng.
+    greeting_pending = {"value": False}
+
     @assistant_aggregator.event_handler("on_assistant_turn_stopped")
     async def on_assistant_turn_stopped(aggregator, message):
+        if greeting_pending["value"] and message.content.strip() == cfg.greeting.strip():
+            greeting_pending["value"] = False
+            return
         transcript.write("assistant", message.content, interrupted=message.interrupted)
 
     @worker.rtvi.event_handler("on_client_ready")
     async def on_client_ready(rtvi):
         if cfg.greeting:
-            context.add_message({"role": "assistant", "content": cfg.greeting})
+            # Không tự thêm câu chào vào context: assistant_aggregator thêm sau khi TTS đọc xong.
             transcript.write("assistant", cfg.greeting, greeting=True)
+            greeting_pending["value"] = True
             await worker.queue_frames([TTSSpeakFrame(cfg.greeting)])
         else:
             context.add_message(
@@ -107,7 +121,10 @@ async def run_bot(transport: BaseTransport, runner_args: RunnerArguments, cfg: A
         logger.info("Client disconnected — transcript: {}", transcript.path)
         await runner.cancel()
 
-    await runner.run()
+    try:
+        await runner.run()
+    finally:
+        logger.remove(log_sink)
 
 
 async def bot(runner_args: RunnerArguments):

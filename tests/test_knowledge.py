@@ -59,3 +59,26 @@ def test_project_knowledge_base_is_valid():
     assert len(kb) >= 5
     questions = [e.question for e in kb.entries]
     assert len(questions) == len(set(questions)), "Có câu hỏi bị trùng heading"
+
+
+FILLER_KB = """## Sơ cứu người bị đuối nước?
+Ném phao cho nạn nhân rồi gọi cấp cứu.
+
+## Bong gân thì làm gì?
+Chườm lạnh và băng ép.
+"""
+
+
+def test_domain_stopwords_stop_filler_words_from_winning():
+    """Từ đệm "sơ cứu người bị" không được kéo câu hỏi về mục đuối nước."""
+    query = "sơ cứu người bị bong gân"
+    plain = KnowledgeBase(parse_markdown(FILLER_KB))
+    assert plain.search(query)[0].entry.question == "Sơ cứu người bị đuối nước?"
+    tuned = KnowledgeBase(parse_markdown(FILLER_KB), ["sơ cứu", "người bị"])
+    assert tuned.search(query)[0].entry.question == "Bong gân thì làm gì?"
+
+
+def test_kb_stopwords_config(base_env):
+    assert load_config(base_env).kb_stopwords == ()
+    cfg = load_config({**base_env, "KB_STOPWORDS": "sơ cứu  người bị"})
+    assert cfg.kb_stopwords == ("sơ", "cứu", "người", "bị")

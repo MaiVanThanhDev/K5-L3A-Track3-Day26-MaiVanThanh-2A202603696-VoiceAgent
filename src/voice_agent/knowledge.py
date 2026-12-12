@@ -20,6 +20,7 @@ from __future__ import annotations
 import math
 import re
 import unicodedata
+from collections.abc import Iterable
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -65,8 +66,8 @@ def normalize(text: str) -> str:
     return re.sub(r"[^a-z0-9]+", " ", text).strip()
 
 
-def ngrams(text: str) -> set[str]:
-    tokens = [t for t in normalize(text).split() if t not in STOPWORDS]
+def ngrams(text: str, extra_stopwords: frozenset[str] = frozenset()) -> set[str]:
+    tokens = [t for t in normalize(text).split() if t not in STOPWORDS and t not in extra_stopwords]
     grams = set(tokens)
     grams.update(f"{a} {b}" for a, b in zip(tokens, tokens[1:], strict=False))
     return grams
@@ -101,11 +102,16 @@ def parse_markdown(text: str) -> list[Entry]:
 
 
 class KnowledgeBase:
-    def __init__(self, entries: list[Entry]):
+    def __init__(self, entries: list[Entry], extra_stopwords: Iterable[str] = ()):
         if not entries:
             raise KnowledgeBaseError("Knowledge base rỗng: cần ít nhất một mục '## Câu hỏi'")
         self.entries = entries
-        self._index = [(e, ngrams(e.question), ngrams(e.answer)) for e in entries]
+        # Stopword riêng của domain (KB_STOPWORDS), vd "so cuu" trong KB sơ cứu: từ đệm xuất hiện
+        # ở nhiều câu hỏi nhưng không phân biệt được mục nào, nên không tính khi so khớp.
+        self._stop = frozenset(w for s in extra_stopwords for w in normalize(s).split())
+        self._index = [
+            (e, ngrams(e.question, self._stop), ngrams(e.answer, self._stop)) for e in entries
+        ]
         # IDF: n-gram xuất hiện ở ít mục thì quan trọng hơn. N-gram không có trong tài liệu
         # nhận trọng số cao nhất, nên câu hỏi ngoài phạm vi sẽ có điểm thấp.
         df: dict[str, int] = {}
@@ -117,8 +123,8 @@ class KnowledgeBase:
         self._max_idf = math.log(1 + n)
 
     @classmethod
-    def from_file(cls, path: Path) -> KnowledgeBase:
-        return cls(parse_markdown(Path(path).read_text(encoding="utf-8")))
+    def from_file(cls, path: Path, extra_stopwords: Iterable[str] = ()) -> KnowledgeBase:
+        return cls(parse_markdown(Path(path).read_text(encoding="utf-8")), extra_stopwords)
 
     def __len__(self) -> int:
         return len(self.entries)
@@ -130,7 +136,7 @@ class KnowledgeBase:
         (khớp ở heading tính nặng hơn khớp ở câu trả lời), chia cho tổng trọng số của
         mọi n-gram trong câu hỏi. Hoà điểm thì ưu tiên mục có heading cụ thể hơn.
         """
-        query_grams = ngrams(query)
+        query_grams = ngrams(query, self._stop)
         if not query_grams:
             return []
         weights = {g: self._idf.get(g, self._max_idf) for g in query_grams}
